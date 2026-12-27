@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>韓國貴族繼承樹 × 親日派名單查詢</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #d7dbe7;
+      --accent: #2f5ea6;
+      --accent2: #8b3a3a;
+      --node: #eef4ff;
+      --node-border: #7fa3d8;
+      --node-sel: #fff4d6;
+      --node-sel-border: #d4a017;
+      --found: #1f7a45;
+      --notfound: #b23a3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      padding: 20px 24px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcff;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 14px; }
+    .wrap { padding: 16px 24px 28px; max-width: 1600px; margin: 0 auto; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .uploads {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .field .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed #9aa7c2;
+      border-radius: 8px;
+      background: #fafbfe;
+      cursor: pointer;
+    }
+    .status {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #eef2f7;
+      color: #445;
+    }
+    .badge.ok { background: #e8f5ec; color: #1f6a3d; }
+    .badge.warn { background: #fff6e0; color: #8a5a00; }
+    .main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .main { grid-template-columns: 1fr; }
+    }
+    .tree-panel { min-height: 320px; }
+    .tree-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tree-header h2, .detail-panel h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tools input[type="text"] {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      min-width: 220px;
+      font-size: 13px;
+    }
+    .tools button {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .legend { font-size: 12px; color: var(--muted); }
+    .tree-wrap {
+      overflow: auto;
+      border: 1px solid #edf0f5;
+      border-radius: 8px;
+      background: #fcfdff;
+      padding: 10px;
+      max-height: 72vh;
+      min-height: 260px;
+    }
+    .family {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border: 1px solid #eef1f6;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .family-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .title-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #f0f4fa;
+      color: #3c5a7a;
+      font-weight: 700;
+      font-size: 12px;
+      min-width: 40px;
+      text-align: center;
+    }
+    .chain {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .node {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 120px;
+      max-width: 220px;
+      padding: 8px 10px;
+      border: 1px solid var(--node-border);
+      background: var(--node);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .12s ease;
+      position: relative;
+    }
+    .node:hover { filter: brightness(0.98); transform: translateY(-1px); }
+    .node.selected {
+      background: var(--node-sel);
+      border-color: var(--node-sel-border);
+      box-shadow: 0 0 0 2px rgba(212,160,23,0.15);
+    }
+    .node .ko { font-size: 14px; font-weight: 700; color: #1f3b63; word-break: keep-all; }
+    .node .han { font-size: 12px; color: #5a6a7d; margin-top: 2px; }
+    .node .role {
+      position: absolute;
+      top: -7px;
+      left: 8px;
+      font-size: 10px;
+      background: #fff;
+      color: #6b7c93;
+      padding: 0 4px;
+      border-radius: 3px;
+      border: 1px solid #e6eaf2;
+    }
+    .arrow {
+      width: 28px;
+      height: 2px;
+      background: #9aadc8;
+      position: relative;
+      margin: 0 2px;
+      flex: 0 0 28px;
+      align-self: center;
+    }
+    .arrow::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: -4px;
+      border-left: 7px solid #9aadc8;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+    }
+    .detail-panel { position: sticky; top: 10px; }
+    .detail-body { font-size: 14px; }
+    .detail-empty { color: var(--muted); padding: 18px 0; }
+    .person-card {
+      border: 1px solid #eadfdf;
+      background: #fffafa;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .person-card .pname { font-size: 16px; font-weight: 700; color: #5a2a2a; }
+    .person-card .pmeta { color: #666; font-size: 12px; margin-top: 2px; }
+    .kv { margin-top: 10px; }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #eee;
+      font-size: 13px;
+    }
+    .kv-row .k { color: #666; }
+    .kv-row .v { color: #222; word-break: break-word; }
+    .result-head {
+      margin-top: 14px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .result-head.found { background: #edf8f1; color: var(--found); }
+    .result-head.notfound { background: #fbefef; color: var(--notfound); }
+    .result-head.multi { background: #fff8e6; color: #8a5a00; }
+    .hit {
+      border: 1px solid #e6ece6;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      background: #fbfefb;
+    }
+    .hit .hit-title { font-weight: 700; color: #225533; margin-bottom: 6px; font-size: 13px; }
+    .muted { color: var(--muted); }
+    .count { color: var(--muted); font-size: 12px; }
+    .footer-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>韓國貴族繼承樹 × 親日派名單查詢</h1>
+    <div class="sub">逐一上傳「韓國貴族表」與「親日派名單」後，系統會自動繪製家族繼承樹；點擊任一人物即可查詢其在親日派名單中的資料。</div>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="uploads">
+        <div class="field">
+          <label for="nobleFile">1. 載入韓國貴族表（CSV）</label>
+          <input id="nobleFile" type="file" accept=".csv,text/csv" />
+          <div class="hint">預期欄位：作位/작위、受爵者/수작자、襲爵者/습작자（襲爵者以「-」分隔多代）。</div>
+        </div>
+        <div class="field">
+          <label for="chinilFile">2. 載入親日派名單（JSON）</label>
+          <input id="chinilFile" type="file" accept=".json,application/json" />
+          <div class="hint">預期欄位：name、hanja、field、sources、period、birth_death。以漢字名(hanja)關聯。</div>
+        </div>
+        <div class="field">
+          <label>載入狀態</label>
+          <div class="status">
+            <span id="nobleStatus" class="badge warn">貴族表：尚未載入</span>
+            <span id="chinilStatus" class="badge warn">親日派名單：尚未載入</span>
+          </div>
+          <div class="hint">可逐個載入，順序不限；兩者都載入後點人物可直接查詢。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="panel tree-panel">
+        <div class="tree-header">
+          <div>
+            <h2>貴族繼承樹（依家族）</h2>
+            <div class="legend">每一列為一個家族世系：受爵者 → 襲爵者(第2代) → …（點擊節點查詢親日派名單）</div>
+          </div>
+          <div class="tools">
+            <input id="filterInput" type="text" placeholder="篩選：姓名/漢字/爵位…" />
+            <button id="clearFilter" type="button">清除</button>
+            <span id="treeCount" class="count"></span>
+          </div>
+        </div>
+        <div id="treeWrap" class="tree-wrap">
+          <div class="detail-empty">尚未載入貴族表。請先在上方選擇貴族 CSV 檔案。</div>
+        </div>
+      </div>
+
+      <div class="panel detail-panel">
+        <h2>親日派名單查詢結果</h2>
+        <div id="detailBody" class="detail-body">
+          <div class="detail-empty">請先點擊左側繼承樹中的人物。</div>
+        </div>
+        <div class="footer-note">查詢鍵：優先使用漢字名（hanja）比對，找不到時再用韓文名(name)比對。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- State ----------
+    let families = [];      // [{title, members:[{nameRaw,korean,hanja,role,gen}], row}]
+    let chinilList = [];    // raw chinil records
+    let chinilByHanja = new Map();
+    let chinilByName = new Map();
+    let selectedKey = null; // "familyIndex-memberIndex"
+
+    // ---------- Utilities ----------
+    function stripBom(s) { return s && s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s; }
+
+    function parseCSV(text) {
+      // Simple CSV parser supporting quoted fields and commas/newlines inside quotes.
+      text = stripBom(String(text || '')).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const rows = [];
+      let row = [], field = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else { inQuotes = false; }
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') inQuotes = true;
+          else if (c === ',') { row.push(field); field = ''; }
+          else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+          else { field += c; }
+        }
+      }
+      // last field
+      if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+      // drop empty trailing rows
+      const clean = rows.filter(r => r.some(cell => String(cell).trim() !== ''));
+      if (clean.length === 0) return [];
+      const headers = clean[0].map(h => String(h).trim());
+      return clean.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (r[i] ?? '').trim(); });
+        return obj;
+      });
+    }
+
+    function extractHanja(name) {
+      const s = String(name || '').trim();
+      const m = s.match(/\(([^)]+)\)\s*$/);
+      return m ? m[1].trim() : '';
+    }
+    function extractKorean(name) {
+      const s = String(name || '').trim();
+      const m = s.match(/^(.+?)\s*\(/);
+      return m ? m[1].trim() : s;
+    }
+    function splitInheritors(s) {
+      const v = String(s || '').trim();
+      if (!v) return [];
+      return v.split('-').map(x => x.trim()).filter(Boolean);
+    }
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ---------- Nobility ----------
+    function buildFamilies(rows) {
+      // Try to detect column names flexibly (Korean/Chinese)
+      const get = (row, keys) => {
+        for (const k of keys) {
+          if (row[k] !== undefined) return row[k];
+          // also try trimmed match
+          const found = Object.keys(row).find(rk => rk.trim() === k);
+          if (found) return row[found];
+        }
+        return '';
+      };
+      return rows.map((row, idx) => {
+        const title = get(row, ['작위', '爵位']);
+        const sujak = get(row, ['수작자', '受爵者', '姓名']);
+        const seup = get(row, ['습작자', '襲爵者', '繼承者', '승계자']);
+        const note = get(row, ['변동사항', '變動事項', '備註']);
+        const members = [];
+        if (String(sujak).trim()) {
+          members.push({
+            nameRaw: String(sujak).trim(),
+            korean: extractKorean(sujak),
+            hanja: extractHanja(sujak),
+            role: '受爵者',
+            gen: 1
+          });
+        }
+        const inheritors = splitInheritors(seup);
+        inheritors.forEach((name, i) => {
+          members.push({
+            nameRaw: String(name).trim(),
+            korean: extractKorean(name),
+            hanja: extractHanja(name),
+            role: '襲爵者',
+            gen: i + 2
+          });
+        });
+        return { idx, title: String(title).trim(), members, note: String(note).trim(), raw: row };
+      }).filter(f => f.members.length > 0);
+    }
+
+    function renderForest() {
+      const wrap = document.getElementById('treeWrap');
+      const q = document.getElementById('filterInput').value.trim().toLowerCase();
+      const filtered = families.filter(f => {
+        if (!q) return true;
+        if (String(f.title).toLowerCase().includes(q)) return true;
+        return f.members.some(m =>
+          m.korean.toLowerCase().includes(q) ||
+          m.hanja.toLowerCase().includes(q) ||
+          m.nameRaw.toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById('treeCount').textContent = `顯示 ${filtered.length} / ${families.length} 個家族`;
+
+      if (families.length === 0) {
+        wrap.innerHTML = '<div class="detail-empty">尚未載入貴族表。請先在上方選擇貴族 CSV 檔案。</div>';
+        return;
+      }
+      if (filtered.length === 0) {
+        wrap.innerHTML = '<div class="detail-empty">沒有符合篩選條件的家族。</div>';
+        return;
+      }
+
+      const html = filtered.map(f => {
+        const chain = f.members.map((m, mi) => {
+          const key = f.idx + '-' + mi;
+          const sel = selectedKey === key ? ' selected' : '';
+          const label = m.gen === 1 ? '受爵者(第1代)' : `襲爵者(第${m.gen}代)`;
+          const arrow = mi < f.members.length - 1 ? '<div class="arrow" aria-hidden="true"></div>' : '';
+          return `
+            <div class="node${sel}" data-f="${f.idx}" data-m="${mi}" title="點擊查詢親日派名單">
+              <span class="role">${escapeHtml(label)}</span>
+              <div class="ko">${escapeHtml(m.korean || m.nameRaw)}</div>
+              <div class="han">${escapeHtml(m.hanja || '（無漢字）')}</div>
+            </div>${arrow}`;
+        }).join('');
+
+        return `
+          <div class="family">
+            <div class="family-head">
+              <span class="title-tag">${escapeHtml(f.title || '—')}</span>
+              <span>家族 #${f.idx + 1}</span>
+              <span>｜世代數：${f.members.length}</span>
+              ${f.note ? `<span>｜備註：${escapeHtml(f.note)}</span>` : ''}
+            </div>
+            <div class="chain">${chain}</div>
+          </div>`;
+      }).join('');
+
+      wrap.innerHTML = html;
+      wrap.querySelectorAll('.node').forEach(node => {
+        node.addEventListener('click', () => {
+          const fi = Number(node.getAttribute('data-f'));
+          const mi = Number(node.getAttribute('data-m'));
+          selectedKey = fi + '-' + mi;
+          renderForest(); // re-render to update selection
+          showPersonDetail(fi, mi);
+        });
+      });
+    }
+
+    // ---------- Chinil ----------
+    function indexChinil(list) {
+      chinilByHanja = new Map();
+      chinilByName = new Map();
+      for (const item of list) {
+        const h = String(item.hanja || '').trim();
+        const n = String(item.name || '').trim();
+        if (h) {
+          if (!chinilByHanja.has(h)) chinilByHanja.set(h, []);
+          chinilByHanja.get(h).push(item);
+        }
+        if (n) {
+          if (!chinilByName.has(n)) chinilByName.set(n, []);
+          chinilByName.get(n).push(item);
+        }
+      }
+    }
+
+    function lookupPerson(member) {
+      const hanja = String(member.hanja || '').trim();
+      const korean = String(member.korean || '').trim();
+      let hits = [];
+      let by = '';
+      if (hanja && chinilByHanja.has(hanja)) {
+        hits = chinilByHanja.get(hanja);
+        by = '漢字名 (hanja)';
+      } else if (korean && chinilByName.has(korean)) {
+        hits = chinilByName.get(korean);
+        by = '韓文名 (name)';
+      } else {
+        // no match; report which keys were tried
+        by = hanja ? '漢字名 (hanja) / 韓文名 (name)' : '韓文名 (name)（無漢字可比對）';
+      }
+      return { hits, by, hanja, korean };
+    }
+
+    function renderSources(src) {
+      if (Array.isArray(src)) return src.join(', ');
+      return String(src ?? '');
+    }
+
+    function showPersonDetail(fi, mi) {
+      const family = families.find(f => f.idx === fi);
+      if (!family) return;
+      const m = family.members[mi];
+      const detail = document.getElementById('detailBody');
+
+      const base = `
+        <div class="person-card">
+          <div class="pname">${escapeHtml(m.korean || m.nameRaw)} <span class="muted">${escapeHtml(m.hanja ? '(' + m.hanja + ')' : '')}</span></div>
+          <div class="pmeta">爵位：${escapeHtml(family.title || '—')} ｜ 身分：${escapeHtml(m.role)}（第 ${m.gen} 代）</div>
+        </div>`;
+
+      if (chinilList.length === 0) {
+        detail.innerHTML = base + `
+          <div class="result-head notfound">尚未載入親日派名單</div>
+          <div class="muted" style="margin-top:8px;">已選取人物，但目前沒有可查詢的親日派名單。請在上方載入親日派 JSON 檔案後再點一次，或重新點擊此人物。</div>`;
+        return;
+      }
+
+      const { hits, by } = lookupPerson(m);
+
+      if (!hits || hits.length === 0) {
+        detail.innerHTML = base + `
+          <div class="result-head notfound">查詢結果：沒找到</div>
+          <div class="kv">
+            <div class="kv-row"><div class="k">查詢鍵</div><div class="v">${escapeHtml(by)}</div></div>
+            <div class="kv-row"><div class="k">查詢漢字</div><div class="v">${escapeHtml(m.hanja || '（無）')}</div></div>
+            <div class="kv-row"><div class="k">查詢韓文</div><div class="v">${escapeHtml(m.korean || '（無）')}</div></div>
+          </div>
+          <div class="muted" style="margin-top:10px;">在親日派名單中找不到此人。</div>`;
+        return;
+      }
+
+      const headClass = hits.length > 1 ? 'multi' : 'found';
+      const headText = hits.length > 1
+        ? `查詢結果：找到 ${hits.length} 筆（多筆）`
+        : '查詢結果：找到 1 筆';
+
+      const hitsHtml = hits.map((h, i) => `
+        <div class="hit">
+          <div class="hit-title">命中 #${i + 1}</div>
+          <div class="kv">
+            <div class="kv-row"><div class="k">姓名(name)</div><div class="v">${escapeHtml(h.name || '')}</div></div>
+            <div class="kv-row"><div class="k">漢字(hanja)</div><div class="v">${escapeHtml(h.hanja || '')}</div></div>
+            <div class="kv-row"><div class="k">分野(field)</div><div class="v">${escapeHtml(h.field || '')}</div></div>
+            <div class="kv-row"><div class="k">時期(period)</div><div class="v">${escapeHtml(h.period || '')}</div></div>
+            <div class="kv-row"><div class="k">生卒(birth_death)</div><div class="v">${escapeHtml(h.birth_death || '')}</div></div>
+            <div class="kv-row"><div class="k">來源(sources)</div><div class="v">${escapeHtml(renderSources(h.sources))}</div></div>
+          </div>
+        </div>`).join('');
+
+      detail.innerHTML = base + `
+        <div class="result-head ${headClass}">${headText}</div>
+        <div class="kv" style="margin-top:6px;">
+          <div class="kv-row"><div class="k">比對方式</div><div class="v">${escapeHtml(by)}</div></div>
+        </div>
+        ${hitsHtml}`;
+    }
+
+    // ---------- File loading ----------
+    document.getElementById('nobleFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const rows = parseCSV(text);
+        families = buildFamilies(rows);
+        selectedKey = null;
+        renderForest();
+        document.getElementById('nobleStatus').textContent = `貴族表：已載入（${families.length} 個家族 / ${rows.length} 列）`;
+        document.getElementById('nobleStatus').className = 'badge ok';
+        document.getElementById('detailBody').innerHTML = '<div class="detail-empty">貴族表已載入。請點擊左側任一人物進行查詢。</div>';
+      } catch (err) {
+        console.error(err);
+        document.getElementById('nobleStatus').textContent = '貴族表：載入失敗';
+        document.getElementById('nobleStatus').className = 'badge warn';
+        document.getElementById('treeWrap').innerHTML = '<div class="detail-empty">貴族表解析失敗：' + escapeHtml(err.message || String(err)) + '</div>';
+      }
+    });
+
+    document.getElementById('chinilFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(stripBom(text));
+        chinilList = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+        indexChinil(chinilList);
+        document.getElementById('chinilStatus').textContent = `親日派名單：已載入（${chinilList.length} 筆）`;
+        document.getElementById('chinilStatus').className = 'badge ok';
+
+        // if a person is already selected, refresh detail
+        if (selectedKey) {
+          const [fi, mi] = selectedKey.split('-').map(Number);
+          showPersonDetail(fi, mi);
+        } else {
+          const detail = document.getElementById('detailBody');
+          detail.innerHTML = '<div class="detail-empty">親日派名單已載入。請點擊左側人物查詢（若已選取可再點一次）。</div>';
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById('chinilStatus').textContent = '親日派名單：載入失敗';
+        document.getElementById('chinilStatus').className = 'badge warn';
+        document.getElementById('detailBody').innerHTML = '<div class="detail-empty">親日派名單解析失敗：' + escapeHtml(err.message || String(err)) + '</div>';
+      }
+    });
+
+    document.getElementById('filterInput').addEventListener('input', () => {
+      // keep selection but re-render; selection highlight persists by key
+      renderForest();
+      // re-apply selection detail not necessary
+    });
+    document.getElementById('clearFilter').addEventListener('click', () => {
+      document.getElementById('filterInput').value = '';
+      renderForest();
+    });
+
+    // Initial render
+    renderForest();
+  </script>
+</body>
+</html>
